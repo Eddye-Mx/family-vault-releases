@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Vault · descargas</title>
+  <style>
+    :root { --bg: #F1F7F6; --card: #FFFFFF; --ink: #16211F; --muted: #5B6B68; --accent: #0F766E; --line: #D5E5E2; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #101918; --card: #182422; --ink: #E8F2F0; --muted: #93A8A4; --accent: #14877D; --line: #27403B; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 28px; margin: 8px 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    .release { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .release h2 { font-size: 18px; margin: 0 0 4px; }
+    .date { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+    ul { padding-left: 20px; margin: 0 0 16px; }
+    li { margin: 4px 0; }
+    a.btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; padding: 12px 18px; border-radius: 12px; font-weight: 600; }
+    .empty, .error { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Family Vault</h1>
+    <p class="sub">Descarga la última versión y revisa los cambios de cada release.</p>
+    <div id="releases"><p class="empty">Cargando…</p></div>
+  </main>
+  <script>
+    const list = document.getElementById('releases');
+    const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+    fetch('releases.json', { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(data => {
+        list.textContent = '';
+        if (!data.releases.length) { list.append(el('p', 'Aún no hay versiones publicadas.')); return; }
+        for (const rel of data.releases) {
+          const card = document.createElement('section');
+          card.className = 'release';
+          card.append(el('h2', 'Versión ' + rel.version + (rel.prerelease ? ' (prueba)' : '')), Object.assign(el('div', rel.date), { className: 'date' }));
+          const ul = document.createElement('ul');
+          rel.notes.forEach(n => ul.append(el('li', n)));
+          card.append(ul);
+          if (rel.apk) {
+            const a = el('a', 'Descargar APK');
+            a.className = 'btn';
+            a.href = rel.apk;
+            card.append(a);
+          }
+          list.append(card);
+        }
+      })
+      .catch(() => { list.textContent = ''; list.append(el('p', 'No pudimos cargar las versiones. Intenta de nuevo.')); });
+  </script>
+</body>
+</html>
