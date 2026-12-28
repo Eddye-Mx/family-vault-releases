@@ -2,7 +2,7 @@ name: Página de descargas
 
 on:
   release:
-    types: [published, edited, deleted, unpublished, released, prereleased]
+    types: [published, edited, deleted, unpublished]
   push:
     branches: [main]
   workflow_dispatch:
@@ -13,11 +13,24 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
+  # El entorno github-pages solo despliega desde main y un release corre sobre su tag:
+  # se relanza este workflow en main.
+  relaunch:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
